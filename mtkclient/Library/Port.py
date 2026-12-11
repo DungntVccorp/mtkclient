@@ -167,12 +167,14 @@ class Port(metaclass=LogBase):
                     if written != 1:
                         raise ValueError("Write failed")
 
-                    # Read exactly 1 echo byte (fastest)
-                    echo = ep_in(1, timeout=500)
-                    if len(echo) != 1 or echo[0] != (~byte & 0xFF):
-                        raise ValueError(f"Echo mismatch: got {echo!r}, expected {~byte & 0xFF:02x}")
+                    # Read a full packet: a preloader may send "READY" before the echo,
+                    # and a 1-byte read of a longer packet fails with a USB overflow
+                    # (which then stalls the endpoint). The echo is the last byte.
+                    echo = ep_in(maxinsize, timeout=500)
+                    if len(echo) < 1 or echo[-1] != (~byte & 0xFF):
+                        raise ValueError(f"Echo mismatch: got {bytes(echo)!r}, expected {~byte & 0xFF:02x}")
 
-                    received += echo
+                    received += bytes(echo[-1:])
 
                 if received == expected_echo:
                     self.info("Device detected :)")

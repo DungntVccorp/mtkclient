@@ -152,11 +152,9 @@ class Mtk(metaclass=LogBase):
             interface = self.interface
         if vid != -1 and pid != -1:
             if interface == -1:
-                for dev in default_ids:
-                    if dev[0] == vid and dev[1] == pid:
-                        interface = dev[2]
-                        break
-            portconfig = [[vid, pid, interface]]
+                interface = default_ids.get(vid, {}).get(pid, -1) if isinstance(default_ids.get(vid), dict) else -1
+            # usblib/seriallib look devices up as portconfig[vid][pid] -> interface
+            portconfig = {vid: {pid: interface}}
         else:
             portconfig = default_ids
         self.port = Port(mtk=self, portconfig=portconfig, serialportname=serialportname, loglevel=self.__logger.level)
